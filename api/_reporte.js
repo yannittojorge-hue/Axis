@@ -12,8 +12,8 @@ export const PRECIO_REGULAR = 6000;
 // Pagos más baratos que igual se aceptan al verificar: los $3.000 de octubre, por si alguien pagó antes del cambio y vuelve después.
 export const PRECIO_MINIMO = 3000;
 export const BASE_URL = process.env.BASE_URL || "https://www.mieneatipo.ar";
-// A dónde llegan las respuestas a los emails. Nunca el mail personal de Jor: hola@mieneatipo.ar se reenvía a su casilla.
-export const RESPONDER_A = "hola@mieneatipo.ar";
+// A dónde llegan las respuestas a los emails. Jor eligió dejar su Gmail (03/12/2026) para no pagar ImprovMX por un segundo dominio.
+export const RESPONDER_A = "yannittojorge@gmail.com";
 
 // El external_reference del pago es base64 con { nombre, eneatipo, ala, instinto, email? }
 export function decodificarToken(extRefRaw) {

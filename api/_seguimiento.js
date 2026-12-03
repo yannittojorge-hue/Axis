@@ -17,8 +17,8 @@ import { BASE_URL, PRECIO, PRECIO_REGULAR } from "./_reporte.js";
 // la pausa de la Automatización #1 de Brevo (la secuencia vieja). Con false solo simula.
 export const ACTIVO = true;
 // Tope por corrida: el plan gratis de Brevo permite 300 emails por día EN TOTAL
-// (Astrotipo usa hasta 250 + los reportes de quienes compran).
-export const TOPE_DIARIO = 40;
+// Reparto acordado con Jor el 03/12/2026: 130 Astrotipo + 130 MiEneatipo + 40 de margen para los reportes.
+export const TOPE_DIARIO = 130;
 
 const AZUL = "#1F4249", CORAL = "#FF7F66", GRIS = "#3A3A3A", FONDO = "#F4EFE9", SUAVE = "#66706E";
 const esc = s => String(s || "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
