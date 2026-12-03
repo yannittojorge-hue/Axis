@@ -1,4 +1,4 @@
-import { PRECIO, decodificarToken, generarReporte, marcarComprador, enviarReportePorEmail, ocultarEmail, reporteYaEnviado, marcarReporteEnviado } from "./_reporte.js";
+import { PRECIO_MINIMO, decodificarToken, generarReporte, marcarComprador, enviarReportePorEmail, ocultarEmail, reporteYaEnviado, marcarReporteEnviado } from "./_reporte.js";
 
 export default async function handler(req, res) {
   res.setHeader("Access-Control-Allow-Origin", "*");
@@ -41,7 +41,7 @@ export default async function handler(req, res) {
     }
 
     // 2b) Validar que se haya pagado el precio completo
-    if (mpData.currency_id !== "ARS" || Number(mpData.transaction_amount) < PRECIO) {
+    if (mpData.currency_id !== "ARS" || Number(mpData.transaction_amount) < PRECIO_MINIMO) {
       return res.status(402).json({ error: "Monto pagado incorrecto" });
     }
 

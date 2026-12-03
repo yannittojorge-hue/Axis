@@ -6,7 +6,7 @@
 // Para no duplicar el email: los primeros 10 minutos después de aprobado el pago
 // se le deja la entrega a la página (respondemos 503 y Mercado Pago reintenta
 // más tarde). Si para entonces la página no lo mandó, lo manda este aviso.
-import { PRECIO, decodificarToken, generarReporte, marcarComprador, enviarReportePorEmail, reporteYaEnviado, marcarReporteEnviado } from "./_reporte.js";
+import { PRECIO_MINIMO, decodificarToken, generarReporte, marcarComprador, enviarReportePorEmail, reporteYaEnviado, marcarReporteEnviado } from "./_reporte.js";
 
 const ESPERA_MS = 10 * 60 * 1000;
 
@@ -30,7 +30,7 @@ export default async function handler(req, res) {
     const pago = await r.json();
     if (!r.ok) return res.status(502).json({ error: "No se pudo consultar el pago" });
     if (pago.status !== "approved") return res.status(200).json({ ok: true, estado: pago.status });
-    if (pago.currency_id !== "ARS" || Number(pago.transaction_amount) < PRECIO) {
+    if (pago.currency_id !== "ARS" || Number(pago.transaction_amount) < PRECIO_MINIMO) {
       return res.status(200).json({ ok: true, ignorado: "monto" });
     }
 

@@ -4,7 +4,14 @@
 // y la persona nunca volvió al sitio). El "_" del nombre hace que Vercel no lo
 // publique como una ruta.
 
-export const PRECIO = 3000;
+// Precio del reporte. Lo que se cobra sale de acá (mp_create_preference y mp_pay): nunca del navegador.
+// Si cambia, cambiar también CONFIG.precio en index.html (es solo lo que se muestra).
+export const PRECIO = 6000;
+// Pagos más baratos que igual se aceptan al verificar: los $3.000 de octubre, por si alguien pagó antes del cambio y vuelve después.
+export const PRECIO_MINIMO = 3000;
+export const BASE_URL = process.env.BASE_URL || "https://www.mieneatipo.ar";
+// A dónde llegan las respuestas a los emails. Pendiente: pasarlo a hola@mieneatipo.ar cuando ese buzón reciba correo.
+export const RESPONDER_A = "yannittojorge@gmail.com";
 
 // El external_reference del pago es base64 con { nombre, eneatipo, ala, instinto, email? }
 export function decodificarToken(extRefRaw) {
@@ -211,7 +218,7 @@ export async function enviarReportePorEmail({ email, nombre, eneatipo, ala, inst
   ${reporteParaEmail(reporte)}
 </td></tr>
 <tr><td style="padding:18px 28px 26px 28px;border-top:1px solid #EFE9E1;font-size:13px;line-height:1.6;color:#888888;">
-  Tenés garantía de 7 días: si el reporte no te aporta valor, respondé este email y te devolvemos el 100%.<br>
+  Si el reporte no te convence, respondé este email y te devolvemos el dinero.<br>
   Mi Eneatipo · <a href="https://www.mieneatipo.ar" style="color:#274E55;">mieneatipo.ar</a>
 </td></tr>
 </table></td></tr></table></body></html>`;
@@ -224,7 +231,7 @@ export async function enviarReportePorEmail({ email, nombre, eneatipo, ala, inst
       body: JSON.stringify({
         sender: { name: "Mi Eneatipo", email: "hola@mieneatipo.ar" },
         to: [{ email: String(email).trim().toLowerCase(), name: String(nombre).slice(0, 60) }],
-        replyTo: { email: "yannittojorge@gmail.com", name: "Mi Eneatipo" },
+        replyTo: { email: RESPONDER_A, name: "Mi Eneatipo" },
         subject: `Tu reporte completo: Eneatipo ${eneatipo}`,
         htmlContent: html,
         tags: ["reporte"],
