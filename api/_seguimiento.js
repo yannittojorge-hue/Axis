@@ -27,7 +27,7 @@ const emailNorm = e => String(e || "").trim().toLowerCase();
 // ─── Campos en Brevo ─────────────────────────────────────────────────────────
 // Crea los campos del seguimiento si todavía no existen (si ya existen, Brevo responde error y se ignora).
 export async function asegurarAtributos(apiKey) {
-  const campos = [["MIEN_FECHA", "date"], ["MIEN_PASO", "float"], ["MIEN_ENVIO", "date"]];
+  const campos = [["MIEN_FECHA", "date"], ["MIEN_PASO", "float"], ["MIEN_ENVIO", "date"], ["MIEN_REACT", "date"]];
   await Promise.all(campos.map(([nombre, type]) => fetch(`https://api.brevo.com/v3/contacts/attributes/normal/${nombre}`, {
     method: "POST", headers: { "Content-Type": "application/json", "api-key": apiKey }, body: JSON.stringify({ type }),
   }).catch(() => null)));
@@ -43,7 +43,7 @@ const linkDelPaso = (link, paso) => {
 };
 
 // ─── Plantilla ───────────────────────────────────────────────────────────────
-function plantilla({ email, previa, cuerpo, boton, link }) {
+function plantilla({ email, previa, cuerpo, boton, link, nota }) {
   return `<!doctype html><html><body style="margin:0;padding:0;background:${FONDO};">
 <div style="display:none;max-height:0;overflow:hidden;opacity:0;">${esc(previa)}</div>
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:${FONDO};"><tr><td align="center" style="padding:24px 12px;">
@@ -52,7 +52,7 @@ function plantilla({ email, previa, cuerpo, boton, link }) {
 <tr><td style="padding:26px 28px 6px 28px;font-size:16px;line-height:1.65;color:${GRIS};">${cuerpo}</td></tr>
 <tr><td style="padding:10px 28px 26px 28px;">
   <a href="${esc(link)}" style="display:inline-block;background:${CORAL};color:#ffffff;text-decoration:none;font-weight:bold;font-size:16px;padding:14px 26px;border-radius:999px;">${esc(boton)}</a>
-  <p style="margin:14px 0 0 0;font-size:13px;line-height:1.5;color:${SUAVE};">Pago único · Llega por email y en PDF · Si no te convence, te devolvemos el dinero</p>
+  <p style="margin:14px 0 0 0;font-size:13px;line-height:1.5;color:${SUAVE};">${nota || "Pago único · Llega por email y en PDF · Si no te convence, te devolvemos el dinero"}</p>
 </td></tr>
 <tr><td style="padding:16px 28px 22px 28px;border-top:1px solid #EFE9E1;font-size:12px;line-height:1.6;color:${SUAVE};">
   Recibís este email porque hiciste el test en <a href="${BASE_URL}" style="color:${AZUL};">mieneatipo.ar</a>.
@@ -145,4 +145,56 @@ export function siguientePaso(attrs, hoy, alta) {
   if (paso === 1) return !envio || diasEntre(envio, hoy) >= 1 ? 2 : 0; // un día después del primero
   if (paso === 2) return !envio || diasEntre(envio, hoy) >= 2 ? 3 : 0; // dos días después
   return 0;
+}
+
+// ─── Reactivación (una sola vez) ─────────────────────────────────────────────
+// Pedido de Jor el 03/12/2026: un email a quienes hicieron el test antes del sistema nuevo y no compraron,
+// con el precio de lanzamiento. Sale de a tandas con lo que sobra del tope diario después del seguimiento.
+// Quien lo recibe queda marcado con MIEN_REACT (fecha) y no lo vuelve a recibir.
+export const REACTIVACION_ACTIVA = true;
+export const REACTIVACION_POR_DIA = 100;
+
+// Contactos viejos de la lista que no están en ninguna secuencia en curso.
+export function esReactivable(attrs, alta) {
+  const a = attrs || {};
+  if (String(a.COMPRO || "").toUpperCase() === "SI" || a.REPORTE_PAGO) return false;
+  if (a.MIEN_REACT || a.MIEN_FECHA) return false;          // ya lo recibió, o está en el seguimiento nuevo
+  const t = Date.parse(alta || "");
+  if (!t || t >= CORTE) return false;                       // los nuevos los cubre el seguimiento
+  if (CORTE - t < 7 * 86400000) return false;               // los últimos 7 días terminan la secuencia vieja
+  return true;
+}
+
+export function armarReactivacion({ email, nombre, link }) {
+  const n = esc(String(nombre || "").trim().split(/\s+/)[0] || "");
+  const hola = n ? `Hola ${n},` : "Hola,";
+  const conResultado = link && /[?&]r=/.test(String(link));
+  const precio = `<strong>${pesos(PRECIO)} en vez de ${pesos(PRECIO_REGULAR)}</strong>`;
+  const incluye = "Incluye tu herida de origen, tu sombra, tu camino de crecimiento, cómo te llevás con cada uno de los 9 tipos y prácticas para tu día a día. Llega al instante, por email y en PDF.";
+  if (conResultado) {
+    return {
+      asunto: n ? `${n}, tu reporte de Eneagrama ahora a precio de lanzamiento` : "Tu reporte de Eneagrama ahora a precio de lanzamiento",
+      html: plantilla({
+        email, link: linkDelPaso(link, "reactivacion"), boton: "Ver mi reporte",
+        previa: `Tu resultado sigue guardado. Mientras dure el lanzamiento, el reporte completo está a ${pesos(PRECIO)}.`,
+        cuerpo: p(hola) +
+          p("Hace un tiempo hiciste el test de Mi Eneatipo y tu resultado quedó guardado: tu eneatipo, tu ala y tu instinto ya están calculados.") +
+          p(`Renovamos el reporte completo y, mientras dure el lanzamiento, está a ${precio}.`) +
+          lanzamiento() + p(incluye),
+      }),
+    };
+  }
+  let url = BASE_URL; try { const u = new URL(BASE_URL); u.searchParams.set("utm_source", "brevo"); u.searchParams.set("utm_medium", "email"); u.searchParams.set("utm_campaign", "reactivacion"); url = u.toString(); } catch {}
+  return {
+    asunto: n ? `${n}, renovamos el test de Mi Eneatipo` : "Renovamos el test de Mi Eneatipo",
+    html: plantilla({
+      email, link: url, boton: "Hacer el test nuevo",
+      nota: "Unos 5 minutos · Desde el celular · Sin crear cuenta",
+      previa: `Ahora son 34 situaciones cotidianas. Y el reporte completo está a ${pesos(PRECIO)} durante el lanzamiento.`,
+      cuerpo: p(hola) +
+        p("Hace un tiempo hiciste el test de Mi Eneatipo. Lo renovamos por completo: ahora son 34 situaciones cotidianas y, para cada una, elegís la reacción que más se parece a la tuya. En unos 5 minutos ves tu adelanto.") +
+        p(`Y el reporte completo, mientras dure el lanzamiento, está a ${precio}.`) +
+        lanzamiento() + p(incluye),
+    }),
+  };
 }
