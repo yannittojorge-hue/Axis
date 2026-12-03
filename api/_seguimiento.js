@@ -7,9 +7,9 @@
 //   MIEN_PASO   último email del seguimiento que recibió (0, 1, 2, 3)
 //   MIEN_ENVIO  fecha de ese último email
 // Si compra (COMPRO = SI) o se da de baja, no recibe nada más.
-// Contactos sin MIEN_FECHA: solo entran si llegaron a la lista desde el corte (los que dejó a medias
-// la secuencia vieja al pausarse). Los más viejos no reciben nada.
-export const FECHA_CORTE = "2026-12-02";
+// Contactos sin MIEN_FECHA (los que dejó la página vieja): solo entran si se crearon después de pausar la
+// Automatización #1 (03/12/2026 17:04 hora argentina). Los anteriores terminan la secuencia vieja.
+export const CORTE = Date.parse("2026-12-03T20:04:00Z");
 import { createHash, createHmac } from "node:crypto";
 import { BASE_URL, PRECIO, PRECIO_REGULAR } from "./_reporte.js";
 
@@ -23,6 +23,15 @@ export const TOPE_DIARIO = 40;
 const AZUL = "#1F4249", CORAL = "#FF7F66", GRIS = "#3A3A3A", FONDO = "#F4EFE9", SUAVE = "#66706E";
 const esc = s => String(s || "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 const emailNorm = e => String(e || "").trim().toLowerCase();
+
+// ─── Campos en Brevo ─────────────────────────────────────────────────────────
+// Crea los campos del seguimiento si todavía no existen (si ya existen, Brevo responde error y se ignora).
+export async function asegurarAtributos(apiKey) {
+  const campos = [["MIEN_FECHA", "date"], ["MIEN_PASO", "float"], ["MIEN_ENVIO", "date"]];
+  await Promise.all(campos.map(([nombre, type]) => fetch(`https://api.brevo.com/v3/contacts/attributes/normal/${nombre}`, {
+    method: "POST", headers: { "Content-Type": "application/json", "api-key": apiKey }, body: JSON.stringify({ type }),
+  }).catch(() => null)));
+}
 
 // ─── Baja ────────────────────────────────────────────────────────────────────
 function claveBaja() { return createHash("sha256").update("baja-mieneatipo:" + (process.env.BREVO_API_KEY || "")).digest(); }
@@ -129,7 +138,7 @@ export function siguientePaso(attrs, hoy, alta) {
   const a = attrs || {};
   if (String(a.COMPRO || "").toUpperCase() === "SI") return 0;
   if (!a.LINK_REPORTE || !/[?&]r=/.test(String(a.LINK_REPORTE))) return 0;
-  const fecha = dia(a.MIEN_FECHA) || (dia(alta) >= FECHA_CORTE ? dia(alta) : ""), envio = dia(a.MIEN_ENVIO);
+  const fecha = dia(a.MIEN_FECHA) || (alta && Date.parse(alta) >= CORTE ? new Date(Date.parse(alta) - 3 * 3600000).toISOString().slice(0, 10) : ""), envio = dia(a.MIEN_ENVIO);
   if (!fecha) return 0; // contactos de antes del corte
   const paso = Number(a.MIEN_PASO) || 0;
   if (paso === 0) return diasEntre(fecha, hoy) >= 1 ? 1 : 0;          // el día siguiente al test

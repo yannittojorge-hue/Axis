@@ -2,7 +2,7 @@
 // Lo llama el cron de Vercel una vez por día (ver vercel.json).
 // Recorre la lista de Mi Eneatipo en Brevo y manda el email que le toca a cada uno.
 // Mientras ACTIVO sea false (en _seguimiento.js) solo simula y devuelve el resumen.
-import { ACTIVO, TOPE_DIARIO, armarEmail, siguientePaso } from "./_seguimiento.js";
+import { ACTIVO, TOPE_DIARIO, armarEmail, siguientePaso, asegurarAtributos } from "./_seguimiento.js";
 import { RESPONDER_A } from "./_reporte.js";
 
 const hoyAR = () => new Date(Date.now() - 3 * 3600000).toISOString().slice(0, 10); // fecha de Argentina
@@ -29,6 +29,7 @@ export default async function handler(req, res) {
   const hoy = hoyAR();
 
   try {
+    await asegurarAtributos(apiKey);
     const contactos = (await contactosDeLaLista(apiKey, listId))
       .filter(c => !c.emailBlacklisted)
       .map(c => ({ email: c.email, attrs: c.attributes || {}, createdAt: c.createdAt, paso: siguientePaso(c.attributes, hoy, c.createdAt) }))

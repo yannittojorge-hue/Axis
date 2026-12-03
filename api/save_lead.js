@@ -2,6 +2,7 @@
 // Guarda en Brevo a quien terminó el test (nombre, email y resultado) y deja
 // listo su seguimiento por email (ver _seguimiento.js).
 import { BASE_URL } from "./_reporte.js";
+import { asegurarAtributos } from "./_seguimiento.js";
 
 const hoyAR = () => new Date(Date.now() - 3 * 3600000).toISOString().slice(0, 10); // fecha de Argentina
 
@@ -51,9 +52,11 @@ export default async function handler(req, res) {
 
     // Arranca (o reinicia) el seguimiento por email. Va aparte para que, si estos
     // atributos todavía no existen en Brevo, el contacto quede guardado igual.
-    const seg = await brevo(`https://api.brevo.com/v3/contacts/${encodeURIComponent(mail)}`, "PUT", {
+    const marcar = () => brevo(`https://api.brevo.com/v3/contacts/${encodeURIComponent(mail)}`, "PUT", {
       attributes: { MIEN_FECHA: hoyAR(), MIEN_PASO: 0 },
     });
+    let seg = await marcar();
+    if (seg.status === 400) { await asegurarAtributos(apiKey); seg = await marcar(); } // primera vez: crea los campos
     if (seg.status !== 204) console.error("No se pudo iniciar el seguimiento:", seg.status, await seg.text().catch(() => ""));
 
     return res.status(200).json({ ok: true });
