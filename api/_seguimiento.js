@@ -7,14 +7,15 @@
 //   MIEN_PASO   último email del seguimiento que recibió (0, 1, 2, 3)
 //   MIEN_ENVIO  fecha de ese último email
 // Si compra (COMPRO = SI) o se da de baja, no recibe nada más.
-// Los contactos viejos (sin MIEN_FECHA) no reciben nada de esto.
+// Contactos sin MIEN_FECHA: solo entran si llegaron a la lista desde el corte (los que dejó a medias
+// la secuencia vieja al pausarse). Los más viejos no reciben nada.
+export const FECHA_CORTE = "2026-12-02";
 import { createHash, createHmac } from "node:crypto";
-import { BASE_URL } from "./_reporte.js";
+import { BASE_URL, PRECIO, PRECIO_REGULAR } from "./_reporte.js";
 
-// Interruptor general. Apagado hasta que Jor apruebe los textos y se pause la
-// Automatización #1 de Brevo (si no, la gente recibiría las dos secuencias).
-// Mientras esté en false, /api/seguimiento solo simula y devuelve el resumen.
-export const ACTIVO = false;
+// Interruptor general. Activado el 03/12/2026 por pedido de Jor ("rearmá todo vos"), junto con
+// la pausa de la Automatización #1 de Brevo (la secuencia vieja). Con false solo simula.
+export const ACTIVO = true;
 // Tope por corrida: el plan gratis de Brevo permite 300 emails por día EN TOTAL
 // (Astrotipo usa hasta 250 + los reportes de quienes compran).
 export const TOPE_DIARIO = 40;
@@ -54,6 +55,12 @@ function plantilla({ email, previa, cuerpo, boton, link }) {
 const p = t => `<p style="margin:0 0 14px 0;">${t}</p>`;
 const li = t => `<li style="margin:0 0 8px 0;">${t}</li>`;
 const cita = (txt, quien) => `<div style="margin:0 0 14px 0;padding:12px 16px;background:${FONDO};border-radius:10px;"><div style="font-family:Georgia,serif;font-style:italic;font-size:16px;line-height:1.55;color:${AZUL};">“${txt}”</div><div style="margin-top:6px;font-size:13px;color:${SUAVE};">${quien}</div></div>`;
+
+const pesos = n => "$" + String(n).replace(/\B(?=(\d{3})+(?!\d))/g, ".");
+// Cartel de precio de lanzamiento (solo en el email 3, y solo si hay precio tachado)
+const lanzamiento = () => PRECIO_REGULAR > PRECIO ? `<table role="presentation" cellpadding="0" cellspacing="0" style="margin:4px 0 18px 0;border:1px solid #F5C8BC;border-radius:12px;background:#FFF1EC;"><tr><td style="padding:14px 18px;">
+<div style="font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:#C2513C;font-weight:bold;">Precio de lanzamiento</div>
+<div style="margin-top:4px;"><span style="font-size:18px;color:${SUAVE};text-decoration:line-through;">${pesos(PRECIO_REGULAR)}</span>&nbsp;&nbsp;<span style="font-size:30px;font-weight:bold;color:${AZUL};">${pesos(PRECIO)}</span></div></td></tr></table>` : "";
 
 // Los emails nunca dicen el eneatipo: eso es lo que se desbloquea.
 export function armarEmail(paso, { email, nombre, link }) {
@@ -106,6 +113,7 @@ export function armarEmail(paso, { email, nombre, link }) {
           p("Tu resultado sigue guardado. Te dejamos lo que nos contaron dos personas que hicieron el mismo test y abrieron su reporte:") +
           cita("Me describió tal cual: me guardo todo para no discutir y termino explotando. La guía de crecimiento me ayuda un montón.", "Clara, 29 años, Buenos Aires") +
           cita("Soy escéptico, pero la precisión del análisis me sorprendió. Una herramienta muy útil.", "Federico, 40 años, Mendoza") +
+          lanzamiento() +
           p("Si lo abrís y no te convence, nos escribís y te devolvemos el dinero. Este es el último email que te mandamos sobre tu reporte."),
       }),
     };
@@ -117,12 +125,12 @@ export function armarEmail(paso, { email, nombre, link }) {
 const dia = d => (d ? String(d).slice(0, 10) : "");
 const diasEntre = (a, b) => Math.round((Date.parse(b) - Date.parse(a)) / 86400000);
 
-export function siguientePaso(attrs, hoy) {
+export function siguientePaso(attrs, hoy, alta) {
   const a = attrs || {};
   if (String(a.COMPRO || "").toUpperCase() === "SI") return 0;
   if (!a.LINK_REPORTE || !/[?&]r=/.test(String(a.LINK_REPORTE))) return 0;
-  const fecha = dia(a.MIEN_FECHA), envio = dia(a.MIEN_ENVIO);
-  if (!fecha) return 0; // contactos de antes de este sistema: los sigue la Automatización #1
+  const fecha = dia(a.MIEN_FECHA) || (dia(alta) >= FECHA_CORTE ? dia(alta) : ""), envio = dia(a.MIEN_ENVIO);
+  if (!fecha) return 0; // contactos de antes del corte
   const paso = Number(a.MIEN_PASO) || 0;
   if (paso === 0) return diasEntre(fecha, hoy) >= 1 ? 1 : 0;          // el día siguiente al test
   if (paso === 1) return !envio || diasEntre(envio, hoy) >= 1 ? 2 : 0; // un día después del primero

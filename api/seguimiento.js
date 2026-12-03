@@ -31,10 +31,10 @@ export default async function handler(req, res) {
   try {
     const contactos = (await contactosDeLaLista(apiKey, listId))
       .filter(c => !c.emailBlacklisted)
-      .map(c => ({ email: c.email, attrs: c.attributes || {}, paso: siguientePaso(c.attributes, hoy) }))
+      .map(c => ({ email: c.email, attrs: c.attributes || {}, createdAt: c.createdAt, paso: siguientePaso(c.attributes, hoy, c.createdAt) }))
       .filter(c => c.paso > 0)
       // Primero los más recientes: son los que más chances tienen de comprar
-      .sort((a, b) => String(b.attrs.MIEN_FECHA || "").localeCompare(String(a.attrs.MIEN_FECHA || "")));
+      .sort((a, b) => String(b.attrs.MIEN_FECHA || b.createdAt || "").localeCompare(String(a.attrs.MIEN_FECHA || a.createdAt || "")));
 
     const resumen = { hoy, enviar, pendientes: contactos.length, porPaso: {}, enviados: 0, errores: 0 };
     for (const c of contactos) resumen.porPaso[c.paso] = (resumen.porPaso[c.paso] || 0) + 1;

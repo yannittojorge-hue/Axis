@@ -510,8 +510,8 @@ input:focus{outline:none;border-color:var(--ink)}
 /* ================= CONFIGURACIÓN ================= */
 // precio: solo lo que se muestra. El que se cobra está en api/_reporte.js (PRECIO): cambiá los dos juntos.
 // precioRegular: si es mayor que precio, se muestra tachado como "precio de lanzamiento" (como en Astrotipo). 0 = sin tachado.
-// personas: prueba social de la portada (0 = no se muestra). Tiene que ser un número real.
-const CONFIG = { precio: 6000, precioRegular: 0, personas: 0, ga4: "G-HFJ5SD2YRX", googleAds: "AW-17840964061", metaPixel: "765185889538517" };
+// personas: prueba social de la portada (0 = no se muestra). Dato real de Jor (base de datos propia, 03/12/2026).
+const CONFIG = { precio: 4000, precioRegular: 6000, personas: 3000, ga4: "G-HFJ5SD2YRX", googleAds: "AW-17840964061", metaPixel: "765185889538517" };
 
 /* ================= ANALÍTICA ================= */
 if (CONFIG.ga4) {
@@ -672,7 +672,7 @@ function pintarOpiniones(el, cuantas){
   });
 }
 pintarOpiniones($("opiniones"), 6);
-if (CONFIG.personas > 0) { $("proof").hidden = false; $("proofN").textContent = CONFIG.personas.toLocaleString("es-AR"); }
+if (CONFIG.personas > 0) { $("proof").hidden = false; $("proofN").textContent = String(CONFIG.personas).replace(/\B(?=(\d{3})+(?!\d))/g, "."); }
 $("homeBtn").onclick = () => show("sLanding");
 document.querySelectorAll('[data-go="quiz"]').forEach(b => b.onclick = () => {
   qi = Math.max(0, ans.indexOf(null)); renderQ(); show("sQuiz");

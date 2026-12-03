@@ -6,12 +6,14 @@
 
 // Precio del reporte. Lo que se cobra sale de acá (mp_create_preference y mp_pay): nunca del navegador.
 // Si cambia, cambiar también CONFIG.precio en index.html (es solo lo que se muestra).
-export const PRECIO = 6000;
+export const PRECIO = 4000;
+// Precio "tachado" que se muestra al lado (lanzamiento). 0 = sin tachado. Mismo valor que CONFIG.precioRegular en index.html.
+export const PRECIO_REGULAR = 6000;
 // Pagos más baratos que igual se aceptan al verificar: los $3.000 de octubre, por si alguien pagó antes del cambio y vuelve después.
 export const PRECIO_MINIMO = 3000;
 export const BASE_URL = process.env.BASE_URL || "https://www.mieneatipo.ar";
-// A dónde llegan las respuestas a los emails. Pendiente: pasarlo a hola@mieneatipo.ar cuando ese buzón reciba correo.
-export const RESPONDER_A = "yannittojorge@gmail.com";
+// A dónde llegan las respuestas a los emails. Nunca el mail personal de Jor: hola@mieneatipo.ar se reenvía a su casilla.
+export const RESPONDER_A = "hola@mieneatipo.ar";
 
 // El external_reference del pago es base64 con { nombre, eneatipo, ala, instinto, email? }
 export function decodificarToken(extRefRaw) {
