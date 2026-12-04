@@ -15,7 +15,7 @@ import { BASE_URL, PRECIO, PRECIO_REGULAR } from "./_reporte.js";
 
 // Interruptor general. Activado el 03/12/2026 por pedido de Jor ("rearmá todo vos"), junto con
 // la pausa de la Automatización #1 de Brevo (la secuencia vieja). Con false solo simula.
-export const ACTIVO = true;
+export const ACTIVO = false; // PAUSADO 04/12: mieneatipo.ar venció el 02/11 y no carga. Reanudar cuando se renueve.
 // Tope por corrida: el plan gratis de Brevo permite 300 emails por día EN TOTAL
 // Reparto acordado con Jor el 03/12/2026: 130 Astrotipo + 130 MiEneatipo + 40 de margen para los reportes.
 export const TOPE_DIARIO = 130;
@@ -151,7 +151,7 @@ export function siguientePaso(attrs, hoy, alta) {
 // Pedido de Jor el 03/12/2026: un email a quienes hicieron el test antes del sistema nuevo y no compraron,
 // con el precio de lanzamiento. Sale de a tandas con lo que sobra del tope diario después del seguimiento.
 // Quien lo recibe queda marcado con MIEN_REACT (fecha) y no lo vuelve a recibir.
-export const REACTIVACION_ACTIVA = true;
+export const REACTIVACION_ACTIVA = false; // PAUSADA 04/12: mieneatipo.ar venció el 02/11 y no carga. Reanudar cuando se renueve.
 export const REACTIVACION_POR_DIA = 100;
 
 // Contactos viejos de la lista que no están en ninguna secuencia en curso.
